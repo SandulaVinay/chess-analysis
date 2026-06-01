@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Alert, View, Text, StyleSheet, TextInput, Switch, TouchableOpacity, ScrollView } from 'react-native';
 import { COLORS, SPACING, TYPOGRAPHY } from '../../constants/theme';
-import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { callGemini } from '../../lib/ai';
+import { callGemini, getApiKey, setApiKey as storeApiKey } from '../../lib/ai';
 
 export default function SettingsScreen() {
   const [apiKey, setApiKey] = useState('');
@@ -16,7 +15,7 @@ export default function SettingsScreen() {
   }, []);
 
   const loadSettings = async () => {
-    const key = await SecureStore.getItemAsync('gemini_api_key');
+    const key = await getApiKey();
     if (key) setApiKey(key);
     
     const haptics = await AsyncStorage.getItem('haptics_enabled');
@@ -25,7 +24,7 @@ export default function SettingsScreen() {
 
   const saveApiKey = async (val: string) => {
     setApiKey(val);
-    await SecureStore.setItemAsync('gemini_api_key', val);
+    await storeApiKey(val);
   };
 
   const toggleSwitch = async (key: string, val: boolean, setter: (v: boolean) => void) => {

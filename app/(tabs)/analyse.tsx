@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackHandler,
-  Dimensions,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import Chessboard, { ChessboardRef } from 'react-native-chessboard';
@@ -21,11 +22,11 @@ import { MoveList } from '../../components/MoveList';
 import { COLORS, SPACING, TYPOGRAPHY } from '../../constants/theme';
 import { useAnalysis } from '../../hooks/useAnalysis';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-
 const SAMPLE_PGN = `[Event "Example"]\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Bc5 5. O-O O-O 6. c3 d6 7. h3 a6 8. Bb3 Ba7 9. Re1 h6 10. Nbd2 Re8 11. Nf1 Be6 12. Bc2 d5 13. exd5 Bxd5 14. Ng3 Qd7 15. Nh4 Be6 16. Qf3 Bd5 17. Qe2 Be6 18. Qf3 Bd5 19. Qe2 Be6 20. Qf3 1/2-1/2`;
 
 export default function AnalyseScreen() {
+  const { width } = useWindowDimensions();
+  const boardSize = Math.min(width, 520);
   const [pgnInput, setPgnInput] = useState('');
   const [showBoard, setShowBoard] = useState(false);
   const [currentMoveIndex, setCurrentMoveIndex] = useState(0);
@@ -64,7 +65,10 @@ export default function AnalyseScreen() {
     }
 
     try {
-      const text = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
+      const text =
+        Platform.OS === 'web'
+          ? await fetch(uri).then((response) => response.text())
+          : await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
       setPgnInput(text);
     } catch (e) {
       console.error(e);
@@ -183,7 +187,7 @@ export default function AnalyseScreen() {
           key={boardKey}
           fen={boardFen}
           gestureEnabled={false}
-          boardSize={Dimensions.get('window').width}
+          boardSize={boardSize}
         />
       </View>
 
@@ -354,7 +358,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   boardContainer: {
-    height: SCREEN_HEIGHT * 0.45,
     backgroundColor: '#000',
     justifyContent: 'center',
     alignItems: 'center',

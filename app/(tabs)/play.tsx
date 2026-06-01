@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import Chessboard from 'react-native-chessboard';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Chess } from 'chess.js';
@@ -14,6 +14,8 @@ import { isHapticsEnabled } from '../../lib/preferences';
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export default function PlayScreen() {
+  const { width } = useWindowDimensions();
+  const boardSize = Math.min(width, 520);
   const game = useRef(new Chess());
   const [fen, setFen] = useState(START_FEN);
   const [boardVersion, setBoardVersion] = useState(0);
@@ -67,6 +69,18 @@ export default function PlayScreen() {
       return;
     }
 
+    if (Platform.OS === 'web') {
+      const blob = new Blob([pgn], { type: 'application/x-chess-pgn;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'wolfchesscoach-game.pgn';
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage('PGN downloaded. Open Analyse to review your game.');
+      return;
+    }
+
     const path = `${FileSystem.cacheDirectory}wolfchesscoach-game.pgn`;
     await FileSystem.writeAsStringAsync(path, pgn);
     if (await Sharing.isAvailableAsync()) {
@@ -99,7 +113,7 @@ export default function PlayScreen() {
           key={`${boardVersion}:${fen}`}
           fen={fen}
           onMove={handleMove}
-          boardSize={Dimensions.get('window').width}
+          boardSize={boardSize}
           colors={{ white: COLORS.lightSquare, black: COLORS.darkSquare }}
         />
       </View>

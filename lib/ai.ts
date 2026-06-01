@@ -1,4 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 const API_KEY_STORAGE_KEY = 'gemini_api_key';
 const GEMINI_MODEL = 'gemini-2.5-flash';
@@ -23,8 +25,19 @@ export interface AnalysisResponse {
 }
 
 export const getApiKey = async () => {
+  if (Platform.OS === 'web') {
+    return await AsyncStorage.getItem(API_KEY_STORAGE_KEY);
+  }
   const stored = await SecureStore.getItemAsync(API_KEY_STORAGE_KEY);
   return stored || null;
+};
+
+export const setApiKey = async (value: string) => {
+  if (Platform.OS === 'web') {
+    await AsyncStorage.setItem(API_KEY_STORAGE_KEY, value);
+    return;
+  }
+  await SecureStore.setItemAsync(API_KEY_STORAGE_KEY, value);
 };
 
 export const callGemini = async (prompt: string) => {
